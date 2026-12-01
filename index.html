@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Білім алмасу</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f4ee; --card: #ffffff; --text: #1d2b24; --muted: #5b6660; --accent: #1f6f4a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141a17; --card: #1d2420; --text: #e8efe9; --muted: #a3b0a8; --accent: #6fcf9c; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { box-sizing: border-box; width: min(100% - 32px, 460px); background: var(--card); border-radius: 14px; padding: 28px 24px; }
+  h1 { margin: 0 0 12px; font-size: 1.25rem; }
+  p { margin: 0 0 10px; }
+  .ru { color: var(--muted); }
+  a { color: var(--accent); font-weight: 600; word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Білім алмасу</h1>
+  <div id="state">
+    <p>Сайтқа өтудеміз…</p>
+    <p class="ru">Переходим на сайт…</p>
+  </div>
+  <noscript><p>Бетті ашу үшін JavaScript қосыңыз.</p><p class="ru">Чтобы открыть страницу, включите JavaScript.</p></noscript>
+</main>
+<script>
+(function () {
+  var state = document.getElementById('state');
+  function show(kk, ru, href) {
+    state.textContent = '';
+    [[kk, ''], [ru, 'ru']].forEach(function (item) {
+      var p = document.createElement('p');
+      p.className = item[1];
+      p.textContent = item[0];
+      state.appendChild(p);
+    });
+    if (href) {
+      var p = document.createElement('p');
+      var a = document.createElement('a');
+      a.href = href;
+      a.textContent = href;
+      p.appendChild(a);
+      state.appendChild(p);
+    }
+  }
+  // ?go=home ведёт на главную, по умолчанию — на опрос; остальные параметры (например, src) передаются дальше.
+  var params = new URLSearchParams(location.search);
+  var path = params.get('go') === 'home' ? '/' : '/survey';
+  params.delete('go');
+  var query = params.toString();
+  fetch('link.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (link) {
+      var base = String(link.url || '');
+      var valid = false;
+      try { valid = new URL(base).protocol === 'https:'; } catch (e) {}
+      if (!link.open || !valid) {
+        show('Сауалнама қазір жабық. Кейінірек қайта кіріңіз.', 'Опрос сейчас закрыт. Загляните позже.');
+        return;
+      }
+      var target = base.replace(/[/]+$/, '') + path + (query ? '?' + query : '');
+      show('Сайтқа өтудеміз… Егер бет ашылмаса, сілтемені басыңыз:',
+           'Переходим на сайт… Если страница не открылась, нажмите на ссылку:', target);
+      location.replace(target);
+    })
+    .catch(function () {
+      show('Сілтемені жүктеу мүмкін болмады. Бетті жаңартыңыз.', 'Не удалось загрузить ссылку. Обновите страницу.');
+    });
+})();
+</script>
+</body>
+</html>
